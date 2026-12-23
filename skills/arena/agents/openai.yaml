@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Arena"
+  short_description: "Compare independent proposals and audit the winner"
+  default_prompt: "Use $arena to run a tournament of independent solutions, synthesize the best ideas and audit the result."
