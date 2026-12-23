@@ -21,6 +21,8 @@ Use the installed skill directory for all scripts, with Python 3.9+ and UTF-8. U
 - Phases are spawn, then attack, defend and judge per round. Each role works from its files. Competitors must not see other proposals before submitting. Judges see both revisions and their critiques without strategy cards. For large jobs separate workers may handle disjoint briefs of one role in batches, never both sides of a match or any match they authored or already judged. Report batching and actual participants separately from job counts.
 - Verify each output exists, is complete and fits its brief. Check `B check PHASE --dir D`. Reissue incomplete work to its author or a fresh agent. Do not invent results. After judging run `B collect --dir D`, then `B advance --dir D` once the round is complete. For the optional final comparison run collect without advancing. Repeat next until done. Never hand-pick winners. Keep bracket scores separate from subsequent edits.
 
+For grouped work, run `B prompts PHASE --batch-size 6 --dir D` for attack, defend or judge. Give each text file to a fresh worker as a list of independent briefs. Use only the paths printed for this invocation. Wait until all workers in the phase have returned before regenerating lists for partial recovery. Leave spawn, final, synthesis and audit unbatched.
+
 ## Improve and verify
 
 1. Read `B winner --json --dir D`. Run `F next --dir D` and delegate the resulting synthesis brief to a fresh agent. Require a reason for incorporating or rejecting useful alternatives and an independently usable proposal.

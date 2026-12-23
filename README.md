@@ -25,6 +25,8 @@ Requires Python 3.9+ and a Codex client with subagents. Python uses the standard
 
 Use `--seed 7` to reproduce the strategy cards and initial pairings. Model answers can vary. `--wave 3` limits workers per wave subject to available slots. An optional baseline comparison costs one extra job. Repairs may require another review.
 
+For limited concurrency, the coordinator can run `bracket.py prompts attack --batch-size 6 --dir "<run>"` during the attack phase. A fresh worker handles each list of briefs. Each list covers one role across distinct matches. This reduces model calls at the cost of sharing context between different matches. Independent initial proposals, synthesis and audit stay separate.
+
 ## How a run works
 
 1. Each competitor gets the same task and a distinct combination of reasoning mode, workflow and strategy. The cards leave the solution open.

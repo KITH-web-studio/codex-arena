@@ -953,8 +953,25 @@ def cmd_next(args):
     return 0
 
 
+def group_roles(jobs, workers, batch_size):
+    """Spread adjacent sides across distinct contexts, also on partial resume."""
+    if not jobs:
+        return []
+    width = min(len(jobs), max(workers, 2, math.ceil(len(jobs) / batch_size)))
+    groups = [jobs[i::width] for i in range(width)]
+    for group in groups:
+        if len({job["match"] for job in group}) != len(group):
+            raise ArenaError("cannot put both sides of a match in one context")
+    return groups
+
+
 def cmd_prompts(args):
     state = load_state(args)
+    if args.batch_size is not None:
+        if args.phase not in ("attack", "defend", "judge") or args.batch_size < 1:
+            raise ArenaError("--batch-size requires a positive size and an attack, defend or judge phase")
+        if args.phase != next_action(state)[0]:
+            raise ArenaError("Batch only the active phase. Check next for outstanding work.")
     jobs = write_prompts(state, args.phase)
     if not jobs:
         print("nothing to run for %s right now. %s" % (args.phase, _cmd("next")))
@@ -963,6 +980,16 @@ def cmd_prompts(args):
     w = state["wave"]
     rd = current_round(state)
     where = "round 0" if args.phase == "spawn" else ("final" if args.phase == "final" else "round %d" % rd["n"])
+    if args.batch_size:
+        batches = group_roles(left, w, args.batch_size)
+        print("%s, %s: %d jobs in %d independent batches" % (where, args.phase, len(left), len(batches)))
+        for index, batch in enumerate(batches):
+            path = os.path.join(os.path.dirname(batch[0]["prompt"]), "%s-%d.txt" % (args.phase, index))
+            with open(path, "w", encoding="utf-8") as fh:
+                for job in batch:
+                    fh.write(job["prompt"] + "\n")
+            print("wave %d, %d briefs: %s" % (index // w + 1, len(batch), path))
+        return 0
     waves = [left[i:i + w] for i in range(0, len(left), w)]
     print("%s, %s: %d job(s), %d still to run, %d wave(s) of up to %d"
           % (where, args.phase, len(jobs), len(left), len(waves), w))
@@ -1197,6 +1224,8 @@ def build_parser():
                           ("check", cmd_check, "list the jobs whose outputs are missing")):
         s = sub.add_parser(name, parents=[common], help=hlp)
         s.add_argument("phase", choices=PHASES)
+        if name == "prompts":
+            s.add_argument("--batch-size", type=int, help="max briefs per fresh context across distinct matches")
         s.set_defaults(func=fn)
 
     s = sub.add_parser("pairings", parents=[common], help="this round's matches, including the bye")

@@ -64,6 +64,19 @@ class FinalReview(unittest.TestCase):
         self.assertEqual(bracket.collect(self.state)[0][1], "unreadable")
         self.assertIsNone(m["winner"])
 
+    def test_roles_do_not_mix(self):
+        for n in (2, 3, 7, 16, 100):
+            state = bracket.new_state(n, 16, bracket.load_strategies(), self.d)
+            for phase in ("attack", "defend", "judge"):
+                jobs = bracket.phase_jobs(state, phase)
+                for pending in (jobs, jobs[1:], jobs[::3], []):
+                    for workers in (1, 2, 3, 8):
+                        batches = bracket.group_roles(pending, workers, 6)
+                        self.assertCountEqual([j["id"] for b in batches for j in b], [j["id"] for j in pending])
+                        for batch in batches:
+                            self.assertLessEqual(len(batch), 6)
+                            self.assertEqual(len({j["match"] for j in batch}), len(batch))
+
     def test_foreign_directory(self):
         bracket.save_state(self.state)
         path = self.d / "arena.json"
